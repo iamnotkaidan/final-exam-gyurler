@@ -6,71 +6,111 @@
   <title>Recursion Lab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-  <main>
-    <header>
+  <nav class="site-nav" aria-label="Sections">
+    <a href="#lab">Lab</a>
+    <a href="#cache">Cache</a>
+    <a href="#history">History</a>
+    <a href="tests.html">Self-tests</a>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-text">
       <h1>Recursion Lab</h1>
-      <p>Pick a function, enter a number and see every call it makes.</p>
-    </header>
+      <p>Watch a function call itself. This tree is fibonacci(10): every fork is one call that makes two more, and every leaf is a base case.</p>
+      <a class="button" href="#lab">Run your own number</a>
+    </div>
+    <canvas id="living-tree" class="living-tree" role="img" aria-label="A tree with 177 branches, one for each call of fibonacci(10)"></canvas>
+  </header>
 
-    <form id="run-form" class="call" novalidate>
-      <div class="field">
-        <label for="function-select">Function</label>
-        <select id="function-select">
-          <option value="fibonacci">fibonacci</option>
-          <option value="factorial">factorial</option>
-        </select>
-      </div>
-      <span class="paren" aria-hidden="true">(</span>
-      <div class="field">
-        <label for="number-input">Number, 0 to 200</label>
-        <input id="number-input" type="text" inputmode="numeric" value="6" autocomplete="off" aria-describedby="status">
-      </div>
-      <span class="paren" aria-hidden="true">)</span>
-      <button id="run-button" type="submit" disabled>Run</button>
-    </form>
-    <p id="status" class="message" role="status" hidden></p>
+  <main>
+    <section id="lab">
+      <h2>Run a function</h2>
+      <form id="run-form" class="call" novalidate>
+        <div class="field">
+          <label for="function-select">Function</label>
+          <select id="function-select">
+            <option value="fibonacci">fibonacci</option>
+            <option value="factorial">factorial</option>
+          </select>
+        </div>
+        <span class="paren" aria-hidden="true">(</span>
+        <div class="field">
+          <label for="number-input">Number, 0 to 200</label>
+          <input id="number-input" type="text" inputmode="numeric" value="6" autocomplete="off" aria-describedby="status">
+        </div>
+        <span class="paren" aria-hidden="true">)</span>
+        <button id="run-button" class="button" type="submit" disabled>Run</button>
+      </form>
+      <p id="status" class="message" role="status" hidden></p>
 
-    <section id="result" hidden>
-      <h2 class="equation"><span id="result-title"></span> = <span id="result-value"></span></h2>
-      <p id="limit-warning" class="message warning" hidden></p>
+      <div id="result" hidden>
+        <h3 id="equation" class="equation"><span id="result-title"></span> = <span id="result-value"></span></h3>
+        <p id="limit-warning" class="message warning" hidden></p>
 
-      <div class="trees">
-        <figure>
-          <figcaption><strong>Plain</strong> <span id="plain-numbers"></span></figcaption>
-          <canvas id="plain-tree" class="tree" role="img"></canvas>
-        </figure>
-        <figure>
-          <figcaption><strong>Memoized</strong> <span id="memo-numbers"></span></figcaption>
-          <canvas id="memo-tree" class="tree" role="img"></canvas>
-        </figure>
-      </div>
-      <p class="legend">
-        <span class="dot"></span> call
-        <span class="dot cached"></span> answer from the cache
-      </p>
-      <p id="compare-note"></p>
+        <div id="trees" class="pair">
+          <figure>
+            <figcaption><strong>Plain</strong> <span id="plain-numbers"></span></figcaption>
+            <canvas id="plain-tree" class="tree" role="img"></canvas>
+          </figure>
+          <figure>
+            <figcaption><strong>Memoized</strong> <span id="memo-numbers"></span></figcaption>
+            <canvas id="memo-tree" class="tree" role="img"></canvas>
+          </figure>
+        </div>
 
-      <h2>Call trace</h2>
-      <div class="traces">
+        <div class="player">
+          <button id="play-button" class="button quiet" type="button">Play</button>
+          <div class="scrub">
+            <label for="call-slider">Call <span id="call-number">1</span> of <span id="call-total">1</span></label>
+            <input id="call-slider" type="range" min="1" max="1" value="1">
+          </div>
+          <p class="legend"><span class="dot"></span> call <span class="dot cached"></span> answer from the cache</p>
+        </div>
+        <p id="compare-note" class="note"></p>
+
         <details open>
-          <summary>Plain calls</summary>
-          <pre id="plain-trace" tabindex="0"></pre>
-        </details>
-        <details open>
-          <summary>Memoized calls</summary>
-          <pre id="memo-trace" tabindex="0"></pre>
+          <summary>Call trace</summary>
+          <div class="pair">
+            <div>
+              <h4 id="plain-trace-title">Plain</h4>
+              <pre id="plain-trace" tabindex="0" aria-labelledby="plain-trace-title"></pre>
+            </div>
+            <div>
+              <h4 id="memo-trace-title">Memoized</h4>
+              <pre id="memo-trace" tabindex="0" aria-labelledby="memo-trace-title"></pre>
+            </div>
+          </div>
         </details>
       </div>
     </section>
 
-    <section>
+    <section id="cache" class="why">
+      <div>
+        <h2>Why the cache matters</h2>
+        <dl>
+          <dt>A base case stops it</dt>
+          <dd>fibonacci(1) and fibonacci(0) answer at once. Without them the calls would never end.</dd>
+          <dt>The plain version forgets</dt>
+          <dd>It works out the same numbers again and again, so the calls grow very fast.</dd>
+          <dt>A closure remembers</dt>
+          <dd>The memoized version keeps every answer in a cache, so each number is worked out once.</dd>
+        </dl>
+      </div>
+      <figure>
+        <figcaption>Calls needed, measured in your browser</figcaption>
+        <div id="growth-chart" class="chart"></div>
+        <p class="legend"><span class="dot"></span> plain <span class="dot cached"></span> memoized</p>
+      </figure>
+    </section>
+
+    <section id="history">
       <h2>History</h2>
       <p id="history-status" class="message" role="status">Loading history...</p>
-      <div id="history-wrap" class="table-wrap" tabindex="0" hidden>
+      <div id="history-wrap" class="table-wrap" tabindex="0" role="region" aria-label="Saved runs" hidden>
         <table>
           <thead>
             <tr><th>Run</th><th>Result</th><th>Plain calls</th><th>Memo calls</th><th>Plain ms</th><th>Memo ms</th><th>Date</th></tr>
@@ -80,10 +120,12 @@
       </div>
     </section>
   </main>
-  <footer>Kamil Gyurler Ali. <a href="tests.html">Self-tests</a></footer>
+
+  <footer>Kamil Gyurler Ali</footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="logic.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="logic.js?v=3"></script>
+  <script src="trees.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ const SUPABASE_KEY = "sb_publishable_sVE7k3iUIQei9ahCa6VJAA_1ZUajqKZ";
 
 const $ = (id) => document.getElementById(id);
 const db = connect();
-let currentTrees = null;
+const player = createTreePlayer($("plain-tree"), $("memo-tree"), showProgress);
 
 function connect() {
   if (SUPABASE_URL.startsWith("YOUR_") || !window.supabase) return null;
@@ -53,89 +53,59 @@ function showResult(run) {
     "warning"
   );
   $("result").hidden = false;
-  currentTrees = { plain: buildCallTree(run.plain.trace), memo: buildCallTree(run.memo.trace) };
   $("plain-tree").setAttribute("aria-label", `Tree of ${run.plain.calls} plain calls`);
   $("memo-tree").setAttribute("aria-label", `Tree of ${run.memo.calls} memoized calls`);
-  drawTrees();
-  growTree($("plain-tree"));
-  growTree($("memo-tree"));
+  const total = Math.max(run.plain.calls, run.memo.calls);
+  $("call-slider").max = total;
+  $("call-total").textContent = total;
+  player.load(run);
 }
 
-// Both trees use the same scale, but rows never get closer than 6 px if there is space.
-function drawTrees() {
-  if (!currentTrees) return;
-  const { plain, memo } = currentTrees;
-  const leaves = Math.max(plain.leaves, memo.leaves);
-  const depth = Math.max(plain.maxDepth, memo.maxDepth, 1);
-  drawTree($("plain-tree"), plain, leaves, depth);
-  drawTree($("memo-tree"), memo, leaves, depth);
+// Called by the tree player on every frame.
+function showProgress(call, playing, finished) {
+  $("call-number").textContent = call;
+  $("call-slider").value = call;
+  $("play-button").textContent = playing ? "Pause" : finished ? "Replay" : "Play";
 }
 
-function drawTree(canvas, tree, leaves, depth) {
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  const scale = window.devicePixelRatio || 1;
-  canvas.width = width * scale;
-  canvas.height = height * scale;
-  const pen = canvas.getContext("2d");
-  pen.scale(scale, scale);
-  const margin = 18;
-  const stepX = (width - 2 * margin) / depth;
-  const space = height - 2 * margin;
-  const sharedStep = Math.max(6, space / Math.max(leaves - 1, 1));
-  const stepY = Math.min(40, sharedStep, space / Math.max(tree.leaves - 1, 1));
-  const top = (height - stepY * (tree.leaves - 1)) / 2;
-  const style = getComputedStyle(document.documentElement);
-  const view = {
-    pen,
-    x: (node) => margin + node.depth * stepX,
-    y: (node) => top + node.row * stepY,
-    radius: Math.max(0.7, Math.min(11, stepY * 0.45, stepX * 0.35)),
-    neon: style.getPropertyValue("--neon"),
-    cache: style.getPropertyValue("--cache"),
-    ink: style.getPropertyValue("--bg"),
-  };
-  drawNode(view, tree.root);
+// Runs the action once, when the element is scrolled into view.
+function whenSeen(element, action) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    action();
+  }, { threshold: 0.25 });
+  observer.observe(element);
 }
 
-// Recursive, like the calls it shows: draws the branches first, then the node.
-function drawNode(view, node) {
-  drawBranches(view, node);
-  const { pen, radius } = view;
-  pen.fillStyle = node.cached ? view.cache : view.neon;
-  pen.beginPath();
-  pen.arc(view.x(node), view.y(node), radius, 0, Math.PI * 2);
-  pen.fill();
-  if (radius < 8) return;
-  pen.fillStyle = view.ink;
-  pen.font = `700 ${Math.round(radius * 1.2)}px "Chakra Petch", sans-serif`;
-  pen.textAlign = "center";
-  pen.textBaseline = "middle";
-  pen.fillText(node.n, view.x(node), view.y(node) + 1);
+function addBar(row, calls, most, className) {
+  const line = document.createElement("div");
+  const bar = document.createElement("div");
+  line.className = "bar-line";
+  bar.className = className;
+  bar.style.setProperty("--share", calls / most);
+  line.append(bar, String(calls));
+  row.append(line);
 }
 
-function drawBranches(view, node, i = 0) {
-  if (i === node.children.length) return;
-  const child = node.children[i];
-  const { pen } = view;
-  const middle = (view.x(node) + view.x(child)) / 2;
-  pen.strokeStyle = child.cached ? view.cache : view.neon;
-  pen.globalAlpha = 0.55;
-  pen.lineWidth = Math.max(0.5, Math.min(2, view.radius / 3));
-  pen.beginPath();
-  pen.moveTo(view.x(node), view.y(node));
-  pen.bezierCurveTo(middle, view.y(node), middle, view.y(child), view.x(child), view.y(child));
-  pen.stroke();
-  pen.globalAlpha = 1;
-  drawNode(view, child);
-  drawBranches(view, node, i + 1);
+// The chart uses real runs. It is recursive too: one row, then the rest.
+function addChartRows(runs, most, i = 0) {
+  if (i === runs.length) return;
+  const row = document.createElement("div");
+  const name = document.createElement("p");
+  row.className = "chart-row";
+  name.textContent = `fibonacci(${runs[i].n})`;
+  row.append(name);
+  addBar(row, runs[i].plain.calls, most, "bar");
+  addBar(row, runs[i].memo.calls, most, "bar cached");
+  $("growth-chart").append(row);
+  addChartRows(runs, most, i + 1);
 }
 
-// Restarts the CSS animation that uncovers the tree from the first call on.
-function growTree(canvas) {
-  canvas.classList.remove("grow");
-  void canvas.offsetWidth;
-  canvas.classList.add("grow");
+function showChart() {
+  const measured = [4, 8, 12, 16].map((n) => runExperiment("fibonacci", n));
+  addChartRows(measured, measured[3].plain.calls);
+  whenSeen($("growth-chart"), () => $("growth-chart").classList.add("seen"));
 }
 
 async function saveRun(run) {
@@ -174,7 +144,7 @@ function addRows(runs, i = 0) {
   addRows(runs, i + 1);
 }
 
-async function loadHistory() {
+async function loadHistory(justSaved = false) {
   if (!db) {
     showMessage("history-status", "The database is not connected. Add the Supabase URL and key in app.js.", "error");
     return;
@@ -191,6 +161,7 @@ async function loadHistory() {
   }
   $("history-rows").replaceChildren();
   addRows(data);
+  if (justSaved) $("history-rows").rows[0]?.classList.add("fresh");
   $("history-wrap").hidden = data.length === 0;
   showMessage("history-status", data.length === 0 ? "No runs yet. Run a function to save the first one." : "");
 }
@@ -205,6 +176,10 @@ async function handleSubmit(event) {
   }
   const run = runExperiment($("function-select").value, input.value);
   showResult(run);
+  player.play();
+  if (!calmMotion.matches) {
+    $("equation").animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  }
   if (!db) {
     showMessage("status", "Done, but not saved: the database is not connected.", "warning");
     return;
@@ -215,7 +190,7 @@ async function handleSubmit(event) {
   try {
     await saveRun(run);
     showMessage("status", "Run saved.", "success");
-    await loadHistory();
+    await loadHistory(true);
   } catch (error) {
     console.error(error);
     showMessage("status", "The result is ready, but the run was not saved. Try again.", "error");
@@ -227,8 +202,14 @@ async function handleSubmit(event) {
 
 $("run-form").addEventListener("submit", handleSubmit);
 $("run-button").disabled = false; // off in index.html until this script is ready
-window.addEventListener("resize", drawTrees);
-document.fonts.ready.then(drawTrees);
+$("play-button").addEventListener("click", player.toggle);
+$("call-slider").addEventListener("input", (event) => player.showCall(Number(event.target.value)));
+window.addEventListener("resize", player.redraw);
+document.fonts.ready.then(player.redraw);
+
+startLivingTree($("living-tree"));
 showResult(runExperiment("fibonacci", 6));
 showMessage("status", "This is an example. Press Run to save your own.");
+whenSeen($("trees"), player.play);
+showChart();
 loadHistory();
