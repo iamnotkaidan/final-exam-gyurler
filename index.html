@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recursion Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Recursion Lab</h1>
+      <p>Pick a function, enter a number and see every call it makes.</p>
+    </header>
+
+    <form id="run-form" class="panel" novalidate>
+      <div class="field">
+        <label for="function-select">Function</label>
+        <select id="function-select">
+          <option value="fibonacci">Fibonacci</option>
+          <option value="factorial">Factorial</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="number-input">Number (0 to 200)</label>
+        <input id="number-input" type="text" inputmode="numeric" value="6" autocomplete="off" aria-describedby="status">
+      </div>
+      <button id="run-button" type="submit" disabled>Run</button>
+    </form>
+    <p id="status" class="message" role="status" hidden></p>
+
+    <section id="result" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-value" class="result-value"></p>
+      <p id="limit-warning" class="message warning" hidden></p>
+
+      <h3>Plain and memoized</h3>
+      <div class="compare">
+        <div class="version">
+          <p class="version-name">Plain</p>
+          <p id="plain-numbers"></p>
+          <div class="track"><div id="plain-bar" class="bar plain"></div></div>
+        </div>
+        <div class="version">
+          <p class="version-name">Memoized</p>
+          <p id="memo-numbers"></p>
+          <div class="track"><div id="memo-bar" class="bar"></div></div>
+        </div>
+      </div>
+      <p id="compare-note"></p>
+
+      <h3>Call trace</h3>
+      <details open>
+        <summary>Plain calls</summary>
+        <pre id="plain-trace" tabindex="0"></pre>
+      </details>
+      <details>
+        <summary>Memoized calls</summary>
+        <pre id="memo-trace" tabindex="0"></pre>
+      </details>
+    </section>
+
+    <section>
+      <h2>History</h2>
+      <p id="history-status" class="message" role="status">Loading history...</p>
+      <div id="history-wrap" class="table-wrap" tabindex="0" hidden>
+        <table>
+          <thead>
+            <tr><th>Run</th><th>Result</th><th>Plain calls</th><th>Memo calls</th><th>Plain ms</th><th>Memo ms</th><th>Date</th></tr>
+          </thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer>Kamil Gyurler Ali. <a href="tests.html">Self-tests</a></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
