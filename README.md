@@ -23,6 +23,8 @@ Shows how recursion works: the result, the number of calls, the call trace, and 
 | Custom error class | `CallLimitError`, caught in `measure` in `logic.js` |
 | Input check | `parseInput` in `logic.js` |
 | Recursion instead of a loop on the page | `addRows`, `addCells` in `app.js` |
+| Tree built from the trace | `buildCallTree` in `logic.js` |
+| Recursive drawing of the tree | `drawNode`, `drawBranches` in `app.js` |
 | Async database work | `saveRun`, `loadHistory` in `app.js` |
 | Table and RLS policies | `schema.sql` |
 | Self-tests | `tests.html` |
