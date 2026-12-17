@@ -114,7 +114,7 @@ function runExperiment(name, n) {
 }
 
 // Turns a call trace into a tree, so the page can draw it. Every node knows its
-// depth, its row (leaves are numbered 0, 1, 2...) and the calls it made.
+// order, depth, its row (leaves are numbered 0, 1, 2...) and the calls it made.
 function buildCallTree(trace) {
   let next = 0;
   let leaves = 0;
@@ -122,6 +122,7 @@ function buildCallTree(trace) {
   const depthOf = (line) => (line.length - line.trimStart().length) / 2;
 
   function readNode() {
+    const order = next; // the number of this call: 0, 1, 2...
     const line = trace[next];
     const depth = depthOf(line);
     next += 1;
@@ -129,7 +130,7 @@ function buildCallTree(trace) {
     const children = readChildren(depth + 1);
     const row = children.length === 0 ? leaves : (children[0].row + children[children.length - 1].row) / 2;
     if (children.length === 0) leaves += 1;
-    return { depth, row, children, n: line.match(/\((\d+)\)/)[1], cached: line.endsWith("[cache]") };
+    return { order, depth, row, children, n: line.match(/\((\d+)\)/)[1], cached: line.endsWith("[cache]") };
   }
 
   function readChildren(depth) {
