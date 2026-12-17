@@ -6,6 +6,7 @@ const SUPABASE_KEY = "sb_publishable_sVE7k3iUIQei9ahCa6VJAA_1ZUajqKZ";
 
 const $ = (id) => document.getElementById(id);
 const db = connect();
+let currentTrees = null;
 
 function connect() {
   if (SUPABASE_URL.startsWith("YOUR_") || !window.supabase) return null;
@@ -35,15 +36,12 @@ function compareNote(run) {
 }
 
 function showResult(run) {
-  const most = Math.max(run.plain.calls, run.memo.calls);
   const result = String(run.result);
   $("result-title").textContent = `${run.name}(${run.n})`;
   $("result-value").textContent = result;
   $("result-value").classList.toggle("long", result.length > 40);
   $("plain-numbers").textContent = describe(run.plain);
   $("memo-numbers").textContent = describe(run.memo);
-  $("plain-bar").style.width = `${(run.plain.calls / most) * 100}%`;
-  $("memo-bar").style.width = `${(run.memo.calls / most) * 100}%`;
   $("compare-note").textContent = compareNote(run);
   $("plain-trace").textContent = run.plain.trace.join("\n");
   $("memo-trace").textContent = run.memo.trace.join("\n");
@@ -55,6 +53,89 @@ function showResult(run) {
     "warning"
   );
   $("result").hidden = false;
+  currentTrees = { plain: buildCallTree(run.plain.trace), memo: buildCallTree(run.memo.trace) };
+  $("plain-tree").setAttribute("aria-label", `Tree of ${run.plain.calls} plain calls`);
+  $("memo-tree").setAttribute("aria-label", `Tree of ${run.memo.calls} memoized calls`);
+  drawTrees();
+  growTree($("plain-tree"));
+  growTree($("memo-tree"));
+}
+
+// Both trees use the same scale, but rows never get closer than 6 px if there is space.
+function drawTrees() {
+  if (!currentTrees) return;
+  const { plain, memo } = currentTrees;
+  const leaves = Math.max(plain.leaves, memo.leaves);
+  const depth = Math.max(plain.maxDepth, memo.maxDepth, 1);
+  drawTree($("plain-tree"), plain, leaves, depth);
+  drawTree($("memo-tree"), memo, leaves, depth);
+}
+
+function drawTree(canvas, tree, leaves, depth) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const pen = canvas.getContext("2d");
+  pen.scale(scale, scale);
+  const margin = 18;
+  const stepX = (width - 2 * margin) / depth;
+  const space = height - 2 * margin;
+  const sharedStep = Math.max(6, space / Math.max(leaves - 1, 1));
+  const stepY = Math.min(40, sharedStep, space / Math.max(tree.leaves - 1, 1));
+  const top = (height - stepY * (tree.leaves - 1)) / 2;
+  const style = getComputedStyle(document.documentElement);
+  const view = {
+    pen,
+    x: (node) => margin + node.depth * stepX,
+    y: (node) => top + node.row * stepY,
+    radius: Math.max(0.7, Math.min(11, stepY * 0.45, stepX * 0.35)),
+    neon: style.getPropertyValue("--neon"),
+    cache: style.getPropertyValue("--cache"),
+    ink: style.getPropertyValue("--bg"),
+  };
+  drawNode(view, tree.root);
+}
+
+// Recursive, like the calls it shows: draws the branches first, then the node.
+function drawNode(view, node) {
+  drawBranches(view, node);
+  const { pen, radius } = view;
+  pen.fillStyle = node.cached ? view.cache : view.neon;
+  pen.beginPath();
+  pen.arc(view.x(node), view.y(node), radius, 0, Math.PI * 2);
+  pen.fill();
+  if (radius < 8) return;
+  pen.fillStyle = view.ink;
+  pen.font = `700 ${Math.round(radius * 1.2)}px "Chakra Petch", sans-serif`;
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillText(node.n, view.x(node), view.y(node) + 1);
+}
+
+function drawBranches(view, node, i = 0) {
+  if (i === node.children.length) return;
+  const child = node.children[i];
+  const { pen } = view;
+  const middle = (view.x(node) + view.x(child)) / 2;
+  pen.strokeStyle = child.cached ? view.cache : view.neon;
+  pen.globalAlpha = 0.55;
+  pen.lineWidth = Math.max(0.5, Math.min(2, view.radius / 3));
+  pen.beginPath();
+  pen.moveTo(view.x(node), view.y(node));
+  pen.bezierCurveTo(middle, view.y(node), middle, view.y(child), view.x(child), view.y(child));
+  pen.stroke();
+  pen.globalAlpha = 1;
+  drawNode(view, child);
+  drawBranches(view, node, i + 1);
+}
+
+// Restarts the CSS animation that uncovers the tree from the first call on.
+function growTree(canvas) {
+  canvas.classList.remove("grow");
+  void canvas.offsetWidth;
+  canvas.classList.add("grow");
 }
 
 async function saveRun(run) {
@@ -88,7 +169,7 @@ function addRows(runs, i = 0) {
     run.memo_calls,
     formatTime(run.plain_ms),
     formatTime(run.memo_ms),
-    new Date(run.created_at).toLocaleString(),
+    new Date(run.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" }),
   ]);
   addRows(runs, i + 1);
 }
@@ -129,6 +210,7 @@ async function handleSubmit(event) {
     return;
   }
   $("run-button").disabled = true;
+  $("run-button").textContent = "Saving";
   showMessage("status", "Saving the run...");
   try {
     await saveRun(run);
@@ -139,9 +221,14 @@ async function handleSubmit(event) {
     showMessage("status", "The result is ready, but the run was not saved. Try again.", "error");
   } finally {
     $("run-button").disabled = false;
+    $("run-button").textContent = "Run";
   }
 }
 
 $("run-form").addEventListener("submit", handleSubmit);
 $("run-button").disabled = false; // off in index.html until this script is ready
+window.addEventListener("resize", drawTrees);
+document.fonts.ready.then(drawTrees);
+showResult(runExperiment("fibonacci", 6));
+showMessage("status", "This is an example. Press Run to save your own.");
 loadHistory();

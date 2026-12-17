@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Recursion Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,51 +16,55 @@
       <p>Pick a function, enter a number and see every call it makes.</p>
     </header>
 
-    <form id="run-form" class="panel" novalidate>
+    <form id="run-form" class="call" novalidate>
       <div class="field">
         <label for="function-select">Function</label>
         <select id="function-select">
-          <option value="fibonacci">Fibonacci</option>
-          <option value="factorial">Factorial</option>
+          <option value="fibonacci">fibonacci</option>
+          <option value="factorial">factorial</option>
         </select>
       </div>
+      <span class="paren" aria-hidden="true">(</span>
       <div class="field">
-        <label for="number-input">Number (0 to 200)</label>
+        <label for="number-input">Number, 0 to 200</label>
         <input id="number-input" type="text" inputmode="numeric" value="6" autocomplete="off" aria-describedby="status">
       </div>
+      <span class="paren" aria-hidden="true">)</span>
       <button id="run-button" type="submit" disabled>Run</button>
     </form>
     <p id="status" class="message" role="status" hidden></p>
 
     <section id="result" hidden>
-      <h2 id="result-title"></h2>
-      <p id="result-value" class="result-value"></p>
+      <h2 class="equation"><span id="result-title"></span> = <span id="result-value"></span></h2>
       <p id="limit-warning" class="message warning" hidden></p>
 
-      <h3>Plain and memoized</h3>
-      <div class="compare">
-        <div class="version">
-          <p class="version-name">Plain</p>
-          <p id="plain-numbers"></p>
-          <div class="track"><div id="plain-bar" class="bar plain"></div></div>
-        </div>
-        <div class="version">
-          <p class="version-name">Memoized</p>
-          <p id="memo-numbers"></p>
-          <div class="track"><div id="memo-bar" class="bar"></div></div>
-        </div>
+      <div class="trees">
+        <figure>
+          <figcaption><strong>Plain</strong> <span id="plain-numbers"></span></figcaption>
+          <canvas id="plain-tree" class="tree" role="img"></canvas>
+        </figure>
+        <figure>
+          <figcaption><strong>Memoized</strong> <span id="memo-numbers"></span></figcaption>
+          <canvas id="memo-tree" class="tree" role="img"></canvas>
+        </figure>
       </div>
+      <p class="legend">
+        <span class="dot"></span> call
+        <span class="dot cached"></span> answer from the cache
+      </p>
       <p id="compare-note"></p>
 
-      <h3>Call trace</h3>
-      <details open>
-        <summary>Plain calls</summary>
-        <pre id="plain-trace" tabindex="0"></pre>
-      </details>
-      <details>
-        <summary>Memoized calls</summary>
-        <pre id="memo-trace" tabindex="0"></pre>
-      </details>
+      <h2>Call trace</h2>
+      <div class="traces">
+        <details open>
+          <summary>Plain calls</summary>
+          <pre id="plain-trace" tabindex="0"></pre>
+        </details>
+        <details open>
+          <summary>Memoized calls</summary>
+          <pre id="memo-trace" tabindex="0"></pre>
+        </details>
+      </div>
     </section>
 
     <section>
