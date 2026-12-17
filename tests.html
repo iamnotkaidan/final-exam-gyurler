@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recursion Lab: self-tests</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Self-tests</h1>
+    <p id="summary" class="message"></p>
+    <ol id="tests" class="tests"></ol>
+    <p><a href="index.html">Back to the lab</a></p>
+  </main>
+  <footer>Kamil Gyurler Ali</footer>
+  <script src="logic.js"></script>
+  <script>
+    const tests = [
+      ["factorial(5) is 120", () => factorial(5) === 120n],
+      ["fibonacci(10) is 55", () => fibonacci(10) === 55n],
+      ["Memoized fibonacci(10) needs fewer calls: 19, not 177", () => {
+        const run = runExperiment("fibonacci", 10);
+        return run.plain.calls === 177 && run.memo.calls === 19 && run.memo.value === 55n;
+      }],
+      ["fibonacci(16) finishes, fibonacci(17) stops at 5000 calls", () => {
+        const small = runExperiment("fibonacci", 16);
+        const big = runExperiment("fibonacci", 17);
+        return !small.plain.stopped && big.plain.stopped && big.plain.calls === 5000 && big.result === 1597n;
+      }],
+      ["Empty, negative, decimal, text and too big input are refused", () =>
+        !parseInput("").ok && !parseInput("-3").ok && !parseInput("2.5").ok &&
+        !parseInput("abc").ok && !parseInput("201").ok && parseInput("200").ok],
+    ];
+
+    // Recursive too: runs test number i, then the rest. Returns how many passed.
+    function runTests(i = 0) {
+      if (i === tests.length) return 0;
+      const [name, check] = tests[i];
+      let passed = false;
+      try { passed = check(); } catch (error) { console.error(error); }
+      const item = document.createElement("li");
+      item.className = passed ? "pass" : "fail";
+      item.textContent = `${passed ? "PASS" : "FAIL"}: ${name}`;
+      document.getElementById("tests").append(item);
+      return (passed ? 1 : 0) + runTests(i + 1);
+    }
+
+    const passedCount = runTests();
+    const summary = document.getElementById("summary");
+    summary.textContent = `${passedCount} of ${tests.length} tests passed`;
+    summary.classList.add(passedCount === tests.length ? "success" : "error");
+  </script>
+</body>
+</html>
