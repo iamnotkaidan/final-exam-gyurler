@@ -8,7 +8,7 @@ Shows how recursion works: the result, the number of calls, the call trace, and 
 
 - **Student:** Kamil Gyurler Ali (No 14)
 - **Project:** 4. Recursion Lab
-- **Theme:** Cyber Neon (dark, green accent)
+- **Theme:** Cyber Neon on the card. The final design is a minimal light theme with animated trees; the neon version is in the commit history
 - **Data:** Factorial and Fibonacci
 - **Special rule:** stop at 5000 calls with a warning
 
@@ -22,9 +22,11 @@ Shows how recursion works: the result, the number of calls, the call trace, and 
 | Limit of 5000 calls | `CALL_LIMIT` and `enter` in `logic.js` |
 | Custom error class | `CallLimitError`, caught in `measure` in `logic.js` |
 | Input check | `parseInput` in `logic.js` |
-| Recursion instead of a loop on the page | `addRows`, `addCells` in `app.js` |
+| Recursion instead of a loop on the page | `addRows`, `addCells`, `addChartRows` in `app.js` |
 | Tree built from the trace | `buildCallTree` in `logic.js` |
-| Recursive drawing of the tree | `drawNode`, `drawBranches` in `app.js` |
+| Recursive drawing of the call trees | `drawCall`, `drawCallBranches` in `trees.js` |
+| Living tree of fibonacci(10) | `drawBranch` in `trees.js` |
+| Closure with the state of the animation | `createTreePlayer` in `trees.js` |
 | Async database work | `saveRun`, `loadHistory` in `app.js` |
 | Table and RLS policies | `schema.sql` |
 | Self-tests | `tests.html` |
