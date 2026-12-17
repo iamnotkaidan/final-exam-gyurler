@@ -29,8 +29,10 @@ Shows how recursion works: the result, the number of calls, the call trace, and 
 
 ## AI log
 
-1. Prompt: TODO
-2. Prompt: TODO
-3. Prompt: TODO
+AI used: Claude Code. My prompts were in Russian, the English meaning is next to them.
 
-Mistake of the AI and how I fixed it: TODO
+1. Prompt: "распиши что нужно сделать" (explain what needs to be done, with the exam PDF attached)
+2. Prompt: "Начинай" (start building, after the AI described the plan for my project No 14)
+3. Prompt: "у меня подключен гитхаб, создай репозиторий по требованиям pdf файла" (create the repository by the rules in the PDF)
+
+Mistake of the AI and how it was fixed: in the first version the form could be sent before `app.js` was loaded, so the page just reloaded and showed no result. A browser test found it. Now the Run button is `disabled` in `index.html`, and `app.js` turns it on when it is ready.
